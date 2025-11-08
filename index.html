@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Frame Tool</title>
+    <style>
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        :root {
+            --primary-color: #3498db;
+            --light-gray: #f4f7f6;
+            --medium-gray: #dce4e8;
+            --dark-gray: #7f8c8d;
+            --text-dark: #2c3e50;
+            --text-medium: #34495e;
+            --white: #ffffff;
+            --danger-color: #e74c3c;
+            --success-color: #2ecc71;
+            --shadow-light: rgba(0,0,0,0.07);
+            --shadow-dark: rgba(0,0,0,0.1);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--light-gray);
+            color: var(--text-dark);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .main-layout {
+            display: flex;
+            gap: 30px;
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* --- Settings Panel (Left Side) --- */
+        .settings-panel {
+            flex: 1;
+            max-width: 400px;
+            background-color: var(--white);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px var(--shadow-light);
+            align-self: flex-start; /* Prevents stretching */
+        }
+        
+        .settings-panel h1 {
+            font-size: 2.2em;
+            text-align: center;
+            margin-top: 0;
+            margin-bottom: 25px;
+            animation: fadeIn 1s ease-in-out;
+        }
+
+        /* --- Preview Panel (Right Side) --- */
+        .preview-panel {
+            flex: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .preview-area {
+            width: 100%;
+            min-height: 450px;
+            background-color: var(--white);
+            border: 2px dashed var(--medium-gray);
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 30px var(--shadow-light);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #image-container {
+            position: relative;
+            line-height: 0;
+        }
+
+        #image-preview {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            transition: filter 0.3s ease;
+            display: block;
+        }
+
+        #text-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.5);
+            white-space: nowrap;
+            font-weight: bold;
+            transition: all 0.1s linear;
+        }
+
+        #upload-label { cursor: pointer; color: var(--dark-gray); font-weight: 500; }
+        #image-upload { display: none; }
+
+        /* --- New Upload Button --- */
+        .upload-button-container {
+            margin-top: 25px;
+        }
+        .upload-btn {
+            display: inline-block;
+            padding: 12px 25px;
+            background-color: var(--primary-color);
+            color: white;
+            font-size: 1.1em;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(52, 152, 219, 0.4);
+        }
+        .upload-btn:hover {
+            transform: translateY(-3px);
+            background-color: #2980b9;
+            box-shadow: 0 6px 20px rgba(52, 152, 219, 0.5);
+        }
+        .upload-btn span {
+            display: inline-block;
+            transition: transform 0.2s;
+        }
+        .upload-btn:hover span {
+             transform: scale(1.05);
+        }
+
+
+        /* --- Controls Styling --- */
+        .tabs { display: flex; border-bottom: 1px solid var(--medium-gray); margin-bottom: 20px; }
+        .tab-button {
+            padding: 10px 15px; cursor: pointer; border: none; background: none; font-size: 1em; font-weight: 600; color: var(--dark-gray); border-bottom: 3px solid transparent; margin-bottom: -1px; transition: all 0.2s ease-in-out;
+        }
+        .tab-button.active { color: var(--primary-color); border-bottom-color: var(--primary-color); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .grid-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .control-group { margin-bottom: 15px; }
+        .grid-controls .control-group { margin-bottom: 0; }
+        .full-width { grid-column: 1 / -1; } /* For single items in grid */
+
+        .control-group label { display: block; margin-bottom: 8px; font-weight: 600; color: var(--text-medium); }
+        .control-group select, .control-group input[type="range"], .control-group input[type="color"], .control-group input[type="text"] {
+            width: 100%; padding: 8px; border-radius: 8px; border: 1px solid var(--medium-gray); box-sizing: border-box;
+        }
+        .control-group input[type="range"] { padding: 0; -webkit-appearance: none; appearance: none; height: 8px; background: #ecf0f1; outline: none; }
+        .control-group input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; background: var(--primary-color); cursor: pointer; border-radius: 50%; }
+        .control-group input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; background: var(--primary-color); cursor: pointer; border-radius: 50%; }
+        .control-group input[type="color"] { height: 40px; padding: 5px; }
+        .value-display { font-weight: 500; color: var(--primary-color); }
+        
+        .button-group { display: flex; gap: 15px; margin-top: 30px; border-top: 1px solid var(--medium-gray); padding-top: 20px; }
+        .button {
+            flex-grow: 1; padding: 12px 20px; border: none; border-radius: 8px; font-size: 1em; font-weight: 600; cursor: pointer; transition: background-color 0.3s ease; color: white;
+        }
+        #reset-btn { background-color: var(--danger-color); }
+        #reset-btn:hover { background-color: #c0392b; }
+        #download-btn { background-color: var(--success-color); }
+        #download-btn:hover { background-color: #27ae60; }
+        
+        .spinner { border: 4px solid rgba(0, 0, 0, 0.1); width: 36px; height: 36px; border-radius: 50%; border-left-color: var(--primary-color); animation: spin 1s ease infinite; position: absolute; display: none; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* --- Responsive Design --- */
+        @media (max-width: 1024px) {
+            .main-layout { flex-direction: column; }
+            .settings-panel { max-width: 100%; }
+            .preview-area { min-height: 400px; }
+        }
+        @media (max-width: 480px) {
+            body { padding: 10px; }
+            .settings-panel h1 { font-size: 1.8em; }
+            .grid-controls { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-layout">
+        <!-- LEFT SIDE: SETTINGS PANEL -->
+        <div class="settings-panel">
+            <h1>🖼️ Image Frame Tool</h1>
+            <div class="tabs">
+                <button class="tab-button active" data-tab="frame">Frame</button>
+                <button class="tab-button" data-tab="filters">Filters</button>
+                <button class="tab-button" data-tab="text">Text</button>
+            </div>
+
+            <!-- Frame Controls -->
+            <div id="tab-frame" class="tab-content active">
+                <div class="grid-controls">
+                    <div class="control-group"><label for="frame-style">Style</label><select id="frame-style"><option value="solid">Solid</option><option value="dotted">Dotted</option><option value="dashed">Dashed</option><option value="double">Double</option><option value="groove">Groove</option><option value="ridge">Ridge</option><option value="inset">Inset</option><option value="outset">Outset</option></select></div>
+                    <div class="control-group"><label for="frame-color">Color</label><input type="color" id="frame-color" value="#3498db"></div>
+                </div>
+                <div class="control-group"><label>Thickness: <span id="thickness-value" class="value-display">10px</span></label><input type="range" id="frame-thickness" min="0" max="50" value="10"></div>
+                <div class="control-group"><label>Rounded Corners: <span id="radius-value" class="value-display">0px</span></label><input type="range" id="rounded-corners" min="0" max="100" value="0"></div>
+            </div>
+
+            <!-- Filters Controls -->
+            <div id="tab-filters" class="tab-content">
+                <div class="control-group full-width"><label>Brightness: <span id="brightness-value" class="value-display">100%</span></label><input type="range" id="brightness" min="0" max="200" value="100"></div>
+                <div class="control-group full-width"><label>Contrast: <span id="contrast-value" class="value-display">100%</span></label><input type="range" id="contrast" min="0" max="200" value="100"></div>
+                <div class="control-group full-width"><label>Saturation: <span id="saturate-value" class="value-display">100%</span></label><input type="range" id="saturate" min="0" max="200" value="100"></div>
+                <div class="control-group full-width"><label>Grayscale: <span id="grayscale-value" class="value-display">0%</span></label><input type="range" id="grayscale" min="0" max="100" value="0"></div>
+                <div class="control-group full-width"><label>Sepia: <span id="sepia-value" class="value-display">0%</span></label><input type="range" id="sepia" min="0" max="100" value="0"></div>
+            </div>
+
+            <!-- Text Controls -->
+            <div id="tab-text" class="tab-content">
+                 <div class="control-group full-width"><label for="text-input">Overlay Text</label><input type="text" id="text-input" placeholder="Enter text here..."></div>
+                <div class="grid-controls">
+                    <div class="control-group"><label for="text-color">Text Color</label><input type="color" id="text-color" value="#ffffff"></div>
+                    <div class="control-group"><label>Font Size: <span id="font-size-value" class="value-display">40px</span></label><input type="range" id="font-size" min="10" max="150" value="40"></div>
+                </div>
+                <div class="control-group full-width"><label>Horizontal Position: <span id="text-x-value" class="value-display">50%</span></label><input type="range" id="text-pos-x" min="0" max="100" value="50"></div>
+                <div class="control-group full-width"><label>Vertical Position: <span id="text-y-value" class="value-display">50%</span></label><input type="range" id="text-pos-y" min="0" max="100" value="50"></div>
+            </div>
+            
+            <div class="button-group">
+                <button id="reset-btn" class="button">Reset All</button>
+                <button id="download-btn" class="button">Download Image</button>
+            </div>
+        </div>
+
+        <!-- RIGHT SIDE: PREVIEW PANEL -->
+        <div class="preview-panel">
+            <div class="preview-area">
+                <div id="spinner" class="spinner"></div>
+                <div id="image-container" style="display: none;">
+                    <img id="image-preview" src="" alt="Image Preview">
+                    <div id="text-overlay"></div>
+                </div>
+                <label for="image-upload" id="upload-label">Click here to upload an image</label>
+            </div>
+            <div class="upload-button-container">
+                <label for="image-upload" class="upload-btn">
+                    <span id="upload-btn-text">⬆️ Upload Image</span>
+                </label>
+            </div>
+             <input type="file" id="image-upload" accept="image/*">
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // General elements
+        const imageUpload = document.getElementById('image-upload'), imagePreview = document.getElementById('image-preview'), imageContainer = document.getElementById('image-container'), uploadLabel = document.getElementById('upload-label'), spinner = document.getElementById('spinner'), uploadBtnText = document.getElementById('upload-btn-text');
+        
+        // Frame controls
+        const frameStyle = document.getElementById('frame-style'), frameColor = document.getElementById('frame-color'), frameThickness = document.getElementById('frame-thickness'), roundedCorners = document.getElementById('rounded-corners'), thicknessValue = document.getElementById('thickness-value'), radiusValue = document.getElementById('radius-value');
+
+        // Filter controls
+        const brightness = document.getElementById('brightness'), contrast = document.getElementById('contrast'), saturate = document.getElementById('saturate'), grayscale = document.getElementById('grayscale'), sepia = document.getElementById('sepia'), brightnessValue = document.getElementById('brightness-value'), contrastValue = document.getElementById('contrast-value'), saturateValue = document.getElementById('saturate-value'), grayscaleValue = document.getElementById('grayscale-value'), sepiaValue = document.getElementById('sepia-value');
+
+        // Text controls
+        const textInput = document.getElementById('text-input'), textColor = document.getElementById('text-color'), fontSize = document.getElementById('font-size'), textOverlay = document.getElementById('text-overlay'), fontSizeValue = document.getElementById('font-size-value'), textPosX = document.getElementById('text-pos-x'), textPosY = document.getElementById('text-pos-y'), textXValue = document.getElementById('text-x-value'), textYValue = document.getElementById('text-y-value');
+
+        // Action buttons & Tabs
+        const resetBtn = document.getElementById('reset-btn'), downloadBtn = document.getElementById('download-btn'), tabs = document.querySelectorAll('.tab-button'), tabContents = document.querySelectorAll('.tab-content');
+
+        let originalImageSrc = '';
+
+        const defaultSettings = {
+            frame: { style: 'solid', color: '#3498db', thickness: 10, radius: 0 },
+            filters: { brightness: 100, contrast: 100, saturate: 100, grayscale: 0, sepia: 0 },
+            text: { content: '', color: '#ffffff', size: 40, x: 50, y: 50 }
+        };
+
+        function updatePreview() {
+            if (!imagePreview.src) return;
+            
+            const thickness = frameThickness.value, radius = roundedCorners.value;
+            imagePreview.style.border = `0px`; 
+            const innerRadius = Math.max(0, radius - thickness);
+            imagePreview.style.borderRadius = `${innerRadius}px`;
+            imageContainer.style.borderRadius = `${radius}px`;
+            imageContainer.style.padding = `${thickness}px`;
+            imageContainer.style.backgroundColor = frameColor.value;
+
+            const filterString = `brightness(${brightness.value}%) contrast(${contrast.value}%) saturate(${saturate.value}%) grayscale(${grayscale.value}%) sepia(${sepia.value}%)`;
+            imagePreview.style.filter = filterString;
+
+            textOverlay.textContent = textInput.value;
+            textOverlay.style.color = textColor.value;
+            textOverlay.style.fontSize = `${fontSize.value}px`;
+            textOverlay.style.left = `${textPosX.value}%`;
+            textOverlay.style.top = `${textPosY.value}%`;
+
+            thicknessValue.textContent = `${thickness}px`;
+            radiusValue.textContent = `${radius}px`;
+            brightnessValue.textContent = `${brightness.value}%`;
+            contrastValue.textContent = `${contrast.value}%`;
+            saturateValue.textContent = `${saturate.value}%`;
+            grayscaleValue.textContent = `${grayscale.value}%`;
+            sepiaValue.textContent = `${sepia.value}%`;
+            fontSizeValue.textContent = `${fontSize.value}px`;
+            textXValue.textContent = `${textPosX.value}%`;
+            textYValue.textContent = `${textPosY.value}%`;
+        }
+        
+        imageUpload.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                spinner.style.display = 'block';
+                uploadLabel.style.display = 'none';
+                imageContainer.style.display = 'none';
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    originalImageSrc = e.target.result;
+                    imagePreview.src = originalImageSrc;
+                    imagePreview.onload = () => {
+                        spinner.style.display = 'none';
+                        imageContainer.style.display = 'block';
+                        uploadBtnText.textContent = '🔄 Change Image';
+                        resetBtn.click();
+                    };
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+        
+        document.querySelectorAll('.settings-panel input, .settings-panel select').forEach(control => {
+            control.addEventListener('input', updatePreview);
+            control.addEventListener('change', updatePreview);
+        });
+        
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                tabs.forEach(item => item.classList.remove('active'));
+                tab.classList.add('active');
+                const targetTab = document.getElementById(`tab-${tab.dataset.tab}`);
+                tabContents.forEach(content => content.classList.remove('active'));
+                targetTab.classList.add('active');
+            });
+        });
+
+        resetBtn.addEventListener('click', () => {
+            frameStyle.value = defaultSettings.frame.style; frameColor.value = defaultSettings.frame.color; frameThickness.value = defaultSettings.frame.thickness; roundedCorners.value = defaultSettings.frame.radius;
+            brightness.value = defaultSettings.filters.brightness; contrast.value = defaultSettings.filters.contrast; saturate.value = defaultSettings.filters.saturate; grayscale.value = defaultSettings.filters.grayscale; sepia.value = defaultSettings.filters.sepia;
+            textInput.value = defaultSettings.text.content; textColor.value = defaultSettings.text.color; fontSize.value = defaultSettings.text.size; textPosX.value = defaultSettings.text.x; textPosY.value = defaultSettings.text.y;
+            updatePreview();
+        });
+
+        function drawRoundedRect(ctx, x, y, width, height, radius) {
+            if (width < 2 * radius) radius = width / 2;
+            if (height < 2 * radius) radius = height / 2;
+            ctx.beginPath(); ctx.moveTo(x + radius, y); ctx.arcTo(x + width, y, x + width, y + height, radius); ctx.arcTo(x + width, y + height, x, y + height, radius); ctx.arcTo(x, y + height, x, y, radius); ctx.arcTo(x, y, x + width, y, radius); ctx.closePath();
+            return ctx;
+        }
+
+        downloadBtn.addEventListener('click', () => {
+            if (!originalImageSrc) {
+                alert('Please upload an image first.'); return;
+            }
+            const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d'), img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => {
+                const thickness = parseInt(frameThickness.value, 10), radius = parseInt(roundedCorners.value, 10);
+                canvas.width = img.naturalWidth + (thickness * 2); canvas.height = img.naturalHeight + (thickness * 2);
+                
+                ctx.fillStyle = frameColor.value;
+                drawRoundedRect(ctx, 0, 0, canvas.width, canvas.height, radius).fill();
+                
+                ctx.save();
+                const innerRadius = Math.max(0, radius - thickness);
+                drawRoundedRect(ctx, thickness, thickness, img.naturalWidth, img.naturalHeight, innerRadius).clip();
+                
+                ctx.filter = `brightness(${brightness.value}%) contrast(${contrast.value}%) saturate(${saturate.value}%) grayscale(${grayscale.value}%) sepia(${sepia.value}%)`;
+                ctx.drawImage(img, thickness, thickness, img.naturalWidth, img.naturalHeight);
+                ctx.restore();
+
+                if (textInput.value) {
+                    ctx.filter = 'none'; ctx.fillStyle = textColor.value; ctx.font = `bold ${fontSize.value}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    const textX = (canvas.width * textPosX.value) / 100, textY = (canvas.height * textPosY.value) / 100;
+                    ctx.fillText(textInput.value, textX, textY);
+                }
+
+                const link = document.createElement('a');
+                link.download = 'framed-image.png';
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            };
+            img.src = originalImageSrc;
+        });
+    });
+    </script>
+</body>
+</html>
